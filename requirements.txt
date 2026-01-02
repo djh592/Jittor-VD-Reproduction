@@ -1,5 +1,6 @@
 matplotlib==3.4.2
 pyyaml==5.4.1
+numpy
 opencv-python==4.5.1.48
 easydict==1.9
 scikit-image==0.17.2

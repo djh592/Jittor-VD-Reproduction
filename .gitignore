@@ -9,3 +9,6 @@ pretrained/
 pretrained
 gradio_cached_examples/
 gradio_cached_examples
+coco_dataset/
+outputs/
+versatile_diffusion_md/

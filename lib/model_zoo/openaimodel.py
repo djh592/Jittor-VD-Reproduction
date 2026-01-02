@@ -2798,7 +2798,7 @@ class UNetModel2D_Next(nn.Module):
                 module = next(c_iter)
                 h = module(h, emb, context)
 
-        for ltype in self.i_order:
+        for ltype in self.o_order:
             if ltype == 'load_hidden_feature':
                 h = th.cat([h, hs.pop()], dim=1)
             elif ltype == 'd':

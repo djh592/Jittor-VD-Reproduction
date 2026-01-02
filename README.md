@@ -106,6 +106,84 @@ The following old features have been temporarily disabled:
 
 - I2T2I is offline. We are seeking a better way of image editing.
 
+## Jittor Minimal T2I (Mixed Backend)
+
+This repo also includes a minimal Text-to-Image script that uses **Jittor for UNet + DDIM sampling** and keeps **CLIP/VAE in PyTorch** (via transformers / AutoKL). This is intentional to avoid re-implementing large library stacks.
+
+Recommended (configurable CLI):
+
+```bash
+conda run -n versatile-diffusion python jt_t2i.py --prompt "a photo of a corgi wearing sunglasses" --size 512 --steps 20 --out jt_t2i.png
+```
+
+VD v1.0-aligned defaults (matches `app.py` defaults like `steps=50`, `CFG=7.5`, `n_samples=2`, and reads model schedule from `vd_four_flow_v1-0`):
+
+```bash
+conda run -n versatile-diffusion python jt_t2i_vd1.py --prompt "a watercolor painting" --size 512 --steps 50 --n-samples 2 --out jt_t2i_vd1.png
+```
+
+Minimal example (env-var driven):
+
+```bash
+conda run -n versatile-diffusion python jt_t2i_min.py
+```
+
+Useful env vars:
+
+- `JT_SIZE` (default `512`): image size (square)
+- `JT_STEPS` (default `20`): DDIM steps
+- `JT_GUIDANCE` (default `7.5`): CFG scale
+- `JT_SEED` (default `123`)
+- `JT_PROMPT` (prompt string)
+- `JT_OUT` (default `jt_t2i_min.png`)
+- `JT_VD_CKPT` (override VD checkpoint path)
+- `JT_VAE_PTH` (override VAE checkpoint path, default `pretrained/kl-f8.pth`)
+
+Performance / stability:
+
+- By default, the script disables Jittor lazy execution to avoid "fast progress then stall" behavior. Set `JT_LAZY=1` to re-enable.
+- On **CPU**, UNet runs in **float32** by default (Jittor CPU matmul typically supports float32 only). On **CUDA** (`JT_USE_CUDA=1`), the script can use fp16 VD checkpoints by default.
+
+## Jittor Image-Variation (Mixed Backend)
+
+Image-Variation (img2img-style) is also available as a CLI:
+
+```bash
+conda run -n versatile-diffusion python jt_i2i.py --image assets/demo/reg_example/benz.jpg --size 512 --steps 20 --strength 0.5 --out jt_i2i.png
+```
+
+- `--strength` controls how much noise is added (higher = more variation).
+
+## Jittor Dual-Context (Text + Image) (Mixed Backend)
+
+Dual-Context generation (one prompt + one reference image):
+
+```bash
+conda run -n versatile-diffusion python jt_dcg.py --prompt "a watercolor painting" --image assets/demo/reg_example/benz.jpg --size 512 --steps 20 --out jt_dcg.png
+```
+
+Implementation note (MVP): the script concatenates CLIP text tokens and CLIP image tokens along the sequence dimension and feeds them as a single cross-attention context.
+
+## Jittor Triple-Context (Text + 2 Images) (Mixed Backend)
+
+Triple-Context generation (one prompt + up to two reference images):
+
+```bash
+conda run -n versatile-diffusion python jt_tcg.py --prompt "a watercolor painting" --image1 assets/demo/mcg_example/e0i0.jpg --image2 assets/demo/mcg_example/e0i1.jpg --size 512 --steps 20 --out jt_tcg.png
+```
+
+Implementation note (MVP): the script concatenates all available CLIP token sequences (text + image1 + image2) along the sequence dimension and feeds them as a single cross-attention context.
+
+## Jittor Multi-Context (Multiple Text/Image Inputs) (Mixed Backend)
+
+Multi-Context generation supports multiple `--text` and `--image` arguments (MVP: total contexts limited to a small number):
+
+```bash
+conda run -n versatile-diffusion python jt_mcg.py --text "a watercolor painting" --image assets/demo/mcg_example/e0i0.jpg --image assets/demo/mcg_example/e0i1.jpg --size 512 --steps 20 --out jt_mcg.png
+```
+
+Implementation note (MVP): same as above, tokens are concatenated along the sequence dimension and used as one cross-attention context.
+
 ## Gallery
 
 Text-to-Image
