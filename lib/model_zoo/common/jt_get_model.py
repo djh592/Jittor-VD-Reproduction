@@ -28,8 +28,10 @@ def _as_shape(x) -> Optional[tuple]:
 
 def _strict_load_state_dict(net: jt.Module, sd: Dict[str, Any], strict: bool = True) -> None:
     """
-    Jittor 的 load_state_dict/load_parameters 本身会“尽量加载 + 打日志、不抛异常”。
-    如果你希望像 PyTorch strict=True 那样强校验，这里做一个手动检查后再调用 net.load_state_dict。
+    Jittor's load_state_dict/load_parameters are best-effort by default (they may log and continue
+    instead of raising).
+    If you want behavior similar to PyTorch's strict=True, we do a manual key/shape validation
+    before calling net.load_state_dict.
     """
     if not strict:
         net.load_state_dict(sd)
@@ -63,14 +65,15 @@ def _strict_load_state_dict(net: jt.Module, sd: Dict[str, Any], strict: bool = T
             f"  total mismatched={len(bad_shapes)}"
         )
 
-    # 通过校验后加载；Jittor 在内部会把 torch tensor 等转换成 jt.array 再 update :contentReference[oaicite:4]{index=4}
+    # After validation, load. Internally Jittor will convert torch tensors (etc.) to jt.array
+    # and then update parameters.
     net.load_state_dict(sd)
 
 
 def preprocess_model_args(args):
     """
-    - layer_units: 用 get_unit() 将字符串映射成对应的 layer/unit
-    - backbone: 用 get_model() 构建 backbone
+    - layer_units: map string tokens to the corresponding layer/unit via get_unit()
+    - backbone: construct backbone via get_model()
     """
     args = copy.deepcopy(args)
     if 'layer_units' in args:
@@ -91,15 +94,15 @@ class get_model(object):
     def __call__(self, cfg, verbose: bool = True):
         """
         Construct model based on the config.
-        cfg 约定：
+                cfg conventions:
           - cfg.type: str
           - cfg.args: dict / AttrDict
           - cfg.get(key, default)
-          - 可选：cfg.ckpt / cfg.pth / cfg.hfm
+                    - optional: cfg.ckpt / cfg.pth / cfg.hfm
         """
         t = cfg.type
 
-        # 保持你的“触发注册 side-effect import”逻辑
+                # Keep the existing "trigger registration via side-effect imports" behavior.
         if t.find('ldm') == 0:
             from .. import ldm
         elif t == 'autoencoderkl':
@@ -121,8 +124,8 @@ class get_model(object):
 
         # ---- load weights ----
         if 'ckpt' in cfg:
-            # 典型：PyTorch Lightning / diffusion repo 的 ckpt: {"state_dict": ...}
-            # 用 torch.load 读出来，再交给 Jittor 的 load_state_dict（它能接 torch tensor） :contentReference[oaicite:5]{index=5}
+            # Typical case: PyTorch Lightning / diffusion repo ckpt: {"state_dict": ...}
+            # Load with torch.load, then pass to Jittor's load_state_dict (it can accept torch tensors).
             import torch
             map_location = cfg.get('map_location', 'cpu')
             checkpoint = torch.load(cfg.ckpt, map_location=map_location)
@@ -132,20 +135,21 @@ class get_model(object):
                 print_log(f'Load ckpt from {cfg.ckpt}')
 
         elif 'pth' in cfg:
-            # Jittor 官方说明：Module.load 支持从 PyTorch .pth 文件加载 state_dict :contentReference[oaicite:6]{index=6}
-            # 但 Module.load 不提供 strict 选项；所以 strict=True 时走手动 strict 校验。
+            # Jittor's Module.load supports loading a PyTorch .pth state_dict.
+            # However, Module.load does not provide a strict option; so when strict_sd=True,
+            # we do a manual strict validation.
             if strict_sd:
                 import torch
                 map_location = cfg.get('map_location', 'cpu')
                 sd = torch.load(cfg.pth, map_location=map_location)
                 _strict_load_state_dict(net, sd, strict=True)
             else:
-                net.load(cfg.pth)  # 直接用 Jittor 的官方 load :contentReference[oaicite:7]{index=7}
+                net.load(cfg.pth)  # Use Jittor's built-in load
             if verbose:
                 print_log(f'Load pth from {cfg.pth}')
 
         elif 'hfm' in cfg:
-            # HuggingFace 下载一般是 torch 存的权重文件
+            # HuggingFace downloads are typically torch-serialized weights.
             from huggingface_hub import hf_hub_download
             import torch
 

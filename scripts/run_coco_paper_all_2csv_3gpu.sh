@@ -9,9 +9,9 @@ set -euo pipefail
 # Env overrides (applies to all unless suffixed):
 #   START_ROW, MAX_ROWS
 #   STEPS (default 50), ETA (default 0.0), GUIDANCE (default 7.5), SIZE (default 512)
-#   TORCH_DEVICE (default cpu)
-#   BASE_SEED (default 123)
-#   N_SAMPLES_IV (default 1), N_SAMPLES_T2I (default 1), N_SAMPLES_I2T (default 4)
+#   TORCH_DEVICE (default cuda)
+#   BASE_SEED (default 20)
+#   N_SAMPLES_IV (default 2), N_SAMPLES_T2I (default 2), N_SAMPLES_I2T (default 4)
 #   GPU_IV (default 1), GPU_T2I (default 2), GPU_I2T (default 3)
 #   CSV_DIR (default coco_dataset/coco_csv)
 
@@ -29,15 +29,15 @@ STEPS=${STEPS:-50}
 ETA=${ETA:-0.0}
 GUIDANCE=${GUIDANCE:-7.5}
 SIZE=${SIZE:-512}
-TORCH_DEVICE=${TORCH_DEVICE:-cpu}
-BASE_SEED=${BASE_SEED:-123}
+TORCH_DEVICE=${TORCH_DEVICE:-cuda}
+BASE_SEED=${BASE_SEED:-20}
 
 GPU_IV=${GPU_IV:-1}
 GPU_T2I=${GPU_T2I:-2}
 GPU_I2T=${GPU_I2T:-3}
 
-N_SAMPLES_IV=${N_SAMPLES_IV:-1}
-N_SAMPLES_T2I=${N_SAMPLES_T2I:-1}
+N_SAMPLES_IV=${N_SAMPLES_IV:-2}
+N_SAMPLES_T2I=${N_SAMPLES_T2I:-2}
 N_SAMPLES_I2T=${N_SAMPLES_I2T:-4}
 
 # Optional knobs specific to I2T

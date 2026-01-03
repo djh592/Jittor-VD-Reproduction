@@ -24,7 +24,7 @@ class get_scheduler(object):
         if cfg is None:
             return None
 
-        # cfg 可以是 list：返回 compose_scheduler
+        # cfg can be a list: return a compose_scheduler
         if isinstance(cfg, list):
             schedulers = []
             for ci in cfg:
@@ -65,7 +65,7 @@ class template_scheduler(object):
             if pg_lrscale is None:
                 pg["lr"] = float(new_lr)
             else:
-                # 需要你在 get_optimizer 里给每个 pg 填 'name'
+                # Requires get_optimizer to set a 'name' field for each param_group
                 gname = pg.get("name", None)
                 if gname is None:
                     raise KeyError("pg_lrscale is given but param_group has no 'name'")
@@ -191,7 +191,7 @@ class LambdaWarmUpCosineScheduler(template_scheduler):
         self.last_lr = 0.
         self.verbosity_interval = verbosity_interval
 
-        # 这里的 step 定义成 max_decay_steps（方便 compose）
+        # Define step as max_decay_steps (handy for compose_scheduler)
         super().__init__(step=max_decay_steps)
 
     def schedule(self, n):

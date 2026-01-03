@@ -13,7 +13,7 @@ GUIDANCE=${GUIDANCE:-7.5}
 N_SAMPLES=${N_SAMPLES:-2}
 BASE_SEED=${BASE_SEED:-123}
 SIZE=${SIZE:-512}
-TORCH_DEVICE=${TORCH_DEVICE:-cpu}
+TORCH_DEVICE=${TORCH_DEVICE:-cuda}
 
 TS=$(date +%Y%m%d_%H%M%S)
 OUT_DIR=${OUT_ROOT}/t2i_${TS}_gpu${GPU_ID}
@@ -21,7 +21,7 @@ OUT_DIR=${OUT_ROOT}/t2i_${TS}_gpu${GPU_ID}
 export CUDA_VISIBLE_DEVICES=${GPU_ID}
 export HF_HUB_OFFLINE=1
 export TRANSFORMERS_OFFLINE=1
-export JT_FORCE_FP32=1
+
 
 ARGS=(
   --csv "${CSV_PATH}"
@@ -42,4 +42,4 @@ if [[ -n "${MAX_ROWS}" ]]; then
 fi
 
 echo "[T2I] GPU=${GPU_ID} CSV=${CSV_PATH} OUT=${OUT_DIR}"
-conda run -n versatile-diffusion python jt_t2i.py "${ARGS[@]}"
+python jt_t2i.py "${ARGS[@]}"

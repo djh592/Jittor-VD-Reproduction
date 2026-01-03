@@ -15,7 +15,7 @@ def singleton(class_):
 class get_optimizer(object):
     def __init__(self):
         self.optimizer = {}
-        # 对应 torch.optim.SGD/Adam/AdamW
+        # Mirrors torch.optim.SGD/Adam/AdamW
         self.register(optim.SGD,  "sgd")
         self.register(optim.Adam, "adam")
         self.register(optim.AdamW,"adamw")
@@ -26,13 +26,13 @@ class get_optimizer(object):
     def __call__(self, net, cfg):
         """
         Args:
-            net: jittor.Module 或包装器(可能有 .module)
-            cfg: 形如 cfg.type / cfg.args 的对象，或 dict: {"type": "...", "args": {...}}
+            net: a jittor.Module or a wrapper (may have .module)
+            cfg: an object with cfg.type / cfg.args, or a dict: {"type": "...", "args": {...}}
         """
         if cfg is None:
             return None
 
-        # 兼容 cfg 是对象或 dict
+        # Support cfg being either an object or a dict
         if isinstance(cfg, dict):
             t = cfg.get("type", None)
             cfg_args = cfg.get("args", {}) or {}
@@ -43,10 +43,12 @@ class get_optimizer(object):
         if t is None:
             raise ValueError("cfg.type is required (e.g., 'sgd'/'adam'/'adamw')")
 
-        # 兼容“包装模型”：如果有 net.module 就取内部模型（类似 torch DDP/DataParallel）
+        # Support "wrapped models": if net.module exists, use the underlying module
+        # (similar to torch DDP/DataParallel)
         netm = getattr(net, "module", net)
 
-        # 如果模型定义了 parameter_group: dict[group_name] = Module/Var 或 list[Module/Var]
+        # If the model defines parameter_group:
+        #   dict[group_name] = Module/Var or list[Module/Var]
         pg = getattr(netm, "parameter_group", None)
 
         if pg is not None:
@@ -57,22 +59,23 @@ class get_optimizer(object):
 
                 grouped_params = []
                 for mi in module_or_para:
-                    # 如果是 module：取它的 parameters；否则当作单个参数 Var
+                    # If it's a module: take its parameters; otherwise treat it as a single Var
                     if hasattr(mi, "parameters") and callable(mi.parameters):
                         grouped_params.extend(list(mi.parameters()))
                     else:
                         grouped_params.append(mi)
 
-                # Jittor Optimizer 接受 list[dict] 作为参数组（dict 至少需要 'params'）:contentReference[oaicite:1]{index=1}
+                # Jittor Optimizer accepts list[dict] as parameter groups
+                # (each dict must include at least 'params').
                 params.append({
                     "params": grouped_params,
-                    "name": group_name,  # 额外字段不会影响 Optimizer（只是保留信息）
+                    "name": group_name,  # Extra fields won't affect Optimizer; kept for metadata
                 })
         else:
             params = list(netm.parameters())
 
-        # PyTorch 版写 lr=0 并用 cfg.args 覆盖；在 Python 里如果 cfg_args 也含 lr，会重复传参报错
-        # 所以这里手动合并：
+        # The PyTorch version passes lr=0 then overrides via cfg.args; in Python, if cfg_args
+        # also contains lr, you'd pass lr twice and crash. So we merge manually here.
         lr = cfg_args.pop("lr", 0.0)
         optim_cls = self.optimizer[t]
         return optim_cls(params, lr=lr, **cfg_args)
