@@ -12,3 +12,6 @@ gradio_cached_examples
 coco_dataset/
 outputs/
 versatile_diffusion_md/
+_csv_paper_full/
+merged_outputs/
+*.zip

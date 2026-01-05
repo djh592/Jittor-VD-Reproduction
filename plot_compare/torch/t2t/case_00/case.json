@@ -1,0 +1,9 @@
+{
+  "mode": "Text-Variation",
+  "task": "t2t",
+  "fn": "inference_t2t",
+  "raw_args": [
+    "heavy arms gundam penguin mech",
+    20
+  ]
+}

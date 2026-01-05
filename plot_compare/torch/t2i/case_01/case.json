@@ -1,0 +1,9 @@
+{
+  "mode": "Text-to-Image",
+  "task": "t2i",
+  "fn": "inference_t2i",
+  "raw_args": [
+    "a beautiful landscape with mountains and rivers",
+    20
+  ]
+}

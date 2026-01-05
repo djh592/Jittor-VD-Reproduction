@@ -1,0 +1,16 @@
+{
+  "which": "v1.0",
+  "fp16": true,
+  "ddim_steps": 50,
+  "ddim_eta": 0.0,
+  "scale_textto": 7.5,
+  "scale_imgto": 7.5,
+  "n_sample_image": 2,
+  "n_sample_text": 4,
+  "output_dim": [
+    512,
+    512
+  ],
+  "use_cuda": true,
+  "export_time": "2026-01-03T18:12:41.061336"
+}

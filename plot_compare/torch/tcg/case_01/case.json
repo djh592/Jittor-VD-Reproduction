@@ -1,0 +1,20 @@
+{
+  "mode": "Triple-Context",
+  "task": "tcg",
+  "fn": "inference_tcg",
+  "raw_args": [
+    "assets/demo/tcg_example/e1i0.jpg",
+    null,
+    1,
+    0.5,
+    false,
+    "assets/demo/tcg_example/e1i1.jpg",
+    null,
+    0.94,
+    0.5,
+    false,
+    "a painting of an elegant woman in front of the moon",
+    0.2,
+    217
+  ]
+}

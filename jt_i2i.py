@@ -195,6 +195,12 @@ def main():
     parser.add_argument("--eta", type=float, default=0.0)
     parser.add_argument("--seed", type=int, default=20)
     parser.add_argument("--n-samples", type=int, default=2)
+    parser.add_argument(
+        "--sample-batch",
+        type=int,
+        default=None,
+        help="Micro-batch size for sampling to reduce GPU memory (default: use --n-samples)",
+    )
 
     parser.add_argument("--fid-lvl", type=float, default=0.0, help="Fidelity in [0,1]; 1 = return input, 0 = free variation")
     parser.add_argument("--fcs-lvl", type=float, default=0.5, help="Focus in [0,1]; 0 = semantic, 1 = style")
@@ -345,7 +351,7 @@ def main():
         cx = tvtrans.ToTensor()(im).unsqueeze(0).to(torch_device)
 
         # Conditioning: CLIP image ctx.
-        c = img_ctx_enc.encode([im])
+        c_np = img_ctx_enc.encode([im]).numpy()
 
         # Focus / disentanglement behavior matches app.py (v1.0 sets disentanglement_noglobal=True).
         fcs_lvl = float(args.fcs_lvl)
@@ -355,61 +361,77 @@ def main():
             fcs_lvl = 1.0
 
         # Apply focus control in torch, then convert back to jt.
-        c_t = torch.from_numpy(c.numpy()).to(torch_device)
+        c_t = torch.from_numpy(c_np).to(torch_device)
         c_glb = c_t[:, 0:1]
         c_loc = c_t[:, 1:]
         c_loc = _adjust_rank_like_app(c_loc, fcs_lvl, max_drop_rank=(1, 5), q=20)
         c_t = torch.cat([c_glb, c_loc], dim=1)
 
-        c = jt.array(c_t.detach().cpu().numpy()).repeat(n, 1, 1)
-        u = jt.zeros_like(c)
+        c_base = jt.array(c_t.detach().cpu().numpy())
+        u_base = jt.zeros_like(c_base)
 
         if args.use_cuda and jt.flags.use_cuda:
-            c = c.cuda()
-            u = u.cuda()
+            c_base = c_base.cuda()
+            u_base = u_base.cuda()
 
         # VAE encode x0 if fid != 0; else start from noise.
-        x_info = {"type": "image"}
-        shape = [n, 4, h // 8, w // 8]
-
+        x0_jt_base = None
+        x0_forward_timesteps = None
         if fid_lvl != 0.0:
             x0 = _vae_encode_latents(im, vae, torch_device=torch_device, latent_scale=latent_scale)
-            x0 = x0.repeat(n, 1, 1, 1)
             step = int(int(args.steps) * (1.0 - fid_lvl))
-
-            x0_jt = jt.array(x0.detach().cpu().numpy())
+            x0_jt_base = jt.array(x0.detach().cpu().numpy())
             if args.use_cuda and jt.flags.use_cuda:
-                x0_jt = x0_jt.cuda()
+                x0_jt_base = x0_jt_base.cuda()
+            x0_forward_timesteps = step
 
-            x_info = {
-                "type": "image",
-                "x0": x0_jt,
-                "x0_forward_timesteps": step,
-            }
-            shape = list(x0_jt.shape)
+        # Micro-batch sampling to avoid CUDA OOM.
+        total_n = int(n)
+        sb = int(args.sample_batch) if args.sample_batch else total_n
+        sb = max(1, min(sb, total_n))
 
-        _set_seed(int(seed))
-        x_jt, _ = sampler.sample(
-            steps=int(args.steps),
-            shape=shape,
-            x_info=x_info,
-            c_info={
-                "type": "image",
-                "conditioning": c,
-                "unconditional_conditioning": u,
-                "unconditional_guidance_scale": float(args.guidance),
-            },
-            eta=float(args.eta),
-            verbose=False,
-        )
+        all_ims: List["PIL.Image.Image"] = []
+        for start in range(0, total_n, sb):
+            bs = min(sb, total_n - start)
 
-        x_out = _vae_decode_latents(x_jt, vae, torch_device=torch_device, latent_scale=latent_scale)
+            # Deterministic per-sample seeds, independent of sb.
+            _set_seed(int(seed) + int(start))
 
-        if args.clr_adj == "Simple":
-            x_out = _simple_color_adjust(cx, x_out)
+            c = c_base.repeat(bs, 1, 1)
+            u = u_base.repeat(bs, 1, 1)
 
-        ims = _to_pil_list(x_out)
-        return [("sample", im_out) for im_out in ims]
+            x_info = {"type": "image"}
+            shape = [bs, 4, h // 8, w // 8]
+            if x0_jt_base is not None:
+                x0_jt = x0_jt_base.repeat(bs, 1, 1, 1)
+                x_info = {
+                    "type": "image",
+                    "x0": x0_jt,
+                    "x0_forward_timesteps": int(x0_forward_timesteps),
+                }
+                shape = list(x0_jt.shape)
+
+            x_jt, _ = sampler.sample(
+                steps=int(args.steps),
+                shape=shape,
+                x_info=x_info,
+                c_info={
+                    "type": "image",
+                    "conditioning": c,
+                    "unconditional_conditioning": u,
+                    "unconditional_guidance_scale": float(args.guidance),
+                },
+                eta=float(args.eta),
+                verbose=False,
+            )
+
+            x_out = _vae_decode_latents(x_jt, vae, torch_device=torch_device, latent_scale=latent_scale)
+            if args.clr_adj == "Simple":
+                x_out = _simple_color_adjust(cx, x_out)
+
+            all_ims.extend(_to_pil_list(x_out))
+
+        return [("sample", im_out) for im_out in all_ims]
 
     if args.csv:
         out_dir = args.out_dir or (os.path.dirname(args.out) or ".")

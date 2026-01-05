@@ -1,0 +1,12 @@
+{
+  "mode": "Dual-Context",
+  "task": "dcg",
+  "fn": "inference_dcg",
+  "raw_args": [
+    "assets/demo/reg_example/benz.jpg",
+    0.5,
+    "cyberpunk 2077",
+    0.7,
+    22
+  ]
+}

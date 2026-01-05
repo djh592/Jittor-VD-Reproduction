@@ -1,0 +1,20 @@
+{
+  "mode": "Triple-Context",
+  "task": "tcg",
+  "fn": "inference_tcg",
+  "raw_args": [
+    "assets/demo/reg_example/ghibli.jpg",
+    null,
+    1,
+    1,
+    false,
+    "assets/demo/reg_example/space.jpg",
+    null,
+    0.88,
+    0.5,
+    false,
+    "",
+    0,
+    20
+  ]
+}

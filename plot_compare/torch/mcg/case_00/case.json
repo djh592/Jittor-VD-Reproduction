@@ -1,0 +1,30 @@
+{
+  "mode": "Multi-Context",
+  "task": "mcg",
+  "fn": "inference_mcg",
+  "raw_args": [
+    "assets/demo/mcg_example/e0i0.jpg",
+    null,
+    1,
+    0.5,
+    false,
+    "assets/demo/mcg_example/e0i1.jpg",
+    null,
+    1,
+    0.5,
+    false,
+    "assets/demo/mcg_example/e0i2.jpg",
+    null,
+    0.86,
+    0.5,
+    false,
+    null,
+    null,
+    1,
+    0.5,
+    false,
+    "",
+    0,
+    20
+  ]
+}

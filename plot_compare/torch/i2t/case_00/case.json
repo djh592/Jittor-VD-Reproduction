@@ -1,0 +1,9 @@
+{
+  "mode": "Image-to-Text",
+  "task": "i2t",
+  "fn": "inference_i2t",
+  "raw_args": [
+    "assets/demo/reg_example/house_by_lake.jpg",
+    20
+  ]
+}

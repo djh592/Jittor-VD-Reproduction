@@ -1,0 +1,3 @@
+guidance=2.5: FID=31.3113
+guidance=5.0: FID=29.8634
+guidance=7.5: FID=33.7840

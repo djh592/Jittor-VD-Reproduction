@@ -1,0 +1,12 @@
+{
+  "mode": "Image-Variation",
+  "task": "i2i",
+  "fn": "inference_i2i",
+  "raw_args": [
+    "assets/demo/reg_example/matisse.jpg",
+    0,
+    0,
+    "None",
+    20
+  ]
+}

@@ -1,229 +1,266 @@
-# Versatile Diffusion
+# Versatile Diffusion (Course Reproduction, Jittor)
 
-[![Huggingface space](https://img.shields.io/badge/🤗-Huggingface%20Space-cyan.svg)](https://huggingface.co/spaces/shi-labs/Versatile-Diffusion)
-[![Framework: PyTorch](https://img.shields.io/badge/Framework-PyTorch-orange.svg)](https://pytorch.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+> **Tsinghua Univ. — Artificial Neural Networks (ANN) Final Project**  
+> This repository contains our **Jittor-based reproduction** of **Versatile Diffusion (VD)** inference, with **Torch↔Jittor case-by-case alignment** and a set of runnable multimodal pipelines.
 
-This repo hosts the official implementary of:
+- Paper: **Versatile Diffusion: Text, Images and Variations All in One Diffusion Model** (Xu et al., 2022)  
+- Project focus: **Inference reproduction in Jittor** (weight loading/mapping, U-Net, attention/norm, DDIM sampling, CFG)  
+- Status: ✅ Required pipelines (T2I / I2I / I2T) + ✅ Extra pipelines (T2T / DCG / TCG / MCG)  
+- Upstream: `README_upstream.md` (optional — original repo docs)
 
-[Xingqian Xu](https://ifp-uiuc.github.io/), Atlas Wang, Eric Zhang, Kai Wang, and [Humphrey Shi](https://www.humphreyshi.com/home), **Versatile Diffusion: Text, Images and Variations All in One Diffusion Model**, [Paper arXiv Link](https://arxiv.org/abs/2211.08332).
+---
 
-## News
+## 1. What We Built
 
-- **[2023.02.07]: Our new demo is up and running on [🤗Hugging Face](https://huggingface.co/spaces/shi-labs/Versatile-Diffusion)!**
-- **[2023.02.07]: A major update on Versatile Diffusion's code in which model codes are better structured, and all applications are supported in a convenience WebUI.**
-- [Previous]: Please see the deprecated [README](https://github.com/SHI-Labs/Versatile-Diffusion/blob/master/README_deprecated.md).
+Versatile Diffusion (VD) unifies multiple generation tasks under a **shared diffusion backbone** plus **context routing**.  
+Our project reproduces VD inference in **Jittor**, while reusing large ecosystem components (CLIP / VAE / Optimus) from **PyTorch** for practicality.
 
-## Introduction
+**Key idea of our reproduction:**
+- **Jittor**: U-Net forward + DDIM sampler (+ CFG)  
+- **PyTorch**: CLIP encoders (text/image), VAE decode/encode, Optimus text-VAE decode  
+- **Verification**: run **the same prompt/seed/sampler config**, compare **Torch vs Jittor** outputs (qualitative + pending quantitative metrics)
 
-We built **Versatile Diffusion (VD), the first unified multi-flow multimodal diffusion framework**, as a step towards **Universal Generative AI**. Versatile Diffusion can natively support image-to-text, image-variation, text-to-image, and text-variation, and can be further extended to other applications such as semantic-style disentanglement, image-text dual-guided generation, latent image-to-text-to-image editing, and more. Future versions will support more modalities such as speech, music, video and 3D.
+> Why mixed backend? The goal is to validate the *core diffusion inference* in Jittor without re-implementing entire stacks from scratch.
 
-<p align="center">
-  <img src="assets/figures/teaser.png" width="99%">
-</p>
+---
 
-## Network and Framework
+## 2. Pipelines Supported
 
-One single flow of Versatile Diffusion contains a VAE, a diffuser, and a context encoder,  and thus handles one task (e.g., text-to-image) under one data type (e.g., image) and one context type (e.g., text). The multi-flow structure of Versatile Diffusion shows in the following diagram:
+### Required by the course
+- **T2I** (Text → Image): prompt-conditioned image generation  
+- **I2I** (Image Variation): generate variants of an input image (content/style control knobs)  
+- **I2T** (Image → Text): caption generation from an input image
 
-<p align="center">
-  <img src="assets/figures/vd_combined.png" width="99%">
-</p>
+### Extra implementations (for completeness / demo)
+- **T2T** (Text → Text): text variation via VD text flow  
+- **DCG** (Dual Context Generation): prompt + one reference image (dual-guided image generation)  
+- **TCG** (Triple Context Generation): prompt + two images (image blender)  
+- **MCG** (Multi Context Generation): prompt + up to four images (multi-image blender)
 
-According to Versatile Diffusion, we further proposed a generalized multi-flow multimodal framework with VAEs, context encoders, and diffusers containing three layers (i.e., global, data, and context layers). To involve a new multimodal task in this framework, we bring out the following requirements:
+---
 
-* The design of the core diffuser should contain shared global layers, swappable data, and context layers that will be correspondingly activated based on data and context types.
-* The choice of VAEs should smoothly map data onto highly interpretable latent spaces.
-* The choice of context encoders should jointly minimize the cross-modal statistical distance on all supported content types.
+## 3. Setup
 
+### 3.1 Environment
+We recommend using a dedicated conda env.
 
-## Performance
-
-<p align="center">
-  <img src="assets/figures/qcompare1.png" width="99%">
-  <img src="assets/figures/qcompare2.png" width="99%">
-  <img src="assets/figures/qcompare3.png" width="99%">
-</p>
-
-## Data
-
-We use Laion2B-en with customized data filters as our main dataset. Since Laion2B is very large and typical training is less than one epoch, we usually do not need to download the complete dataset for training. Same story for VDs.
-
-Directory of Laion2B for our code:
-
-```
-├── data
-│   └── laion2b
-│       └── data
-│           └── 00000.tar
-│           └── 00000.parquet
-│           └── 00000_stats.jsom_
-│           └── 00001.tar
-│           └── ...
-```
-
-These compressed data are generated with img2dataset API [official github link](https://github.com/rom1504/img2dataset).
-
-## Setup
-
-```
+```bash
 conda create -n versatile-diffusion python=3.8
 conda activate versatile-diffusion
-conda install pytorch==1.12.1 torchvision=0.13.1 -c pytorch
-[Alternatively] pip install torch==1.12.1+cu113 torchvision==0.13.1+cu113 torchaudio==0.12.1 --extra-index-url https://download.pytorch.org/whl/cu113
 pip install -r requirements.txt
 ```
 
-## Pretrained models
+> Notes:
+>
+> - Torch is required for CLIP/VAE/Optimus even in mixed-backend mode.
+> - For GPU runs, make sure Jittor CUDA is properly installed/enabled.
 
-All pretrained models can be downloaded from Hugging Face [link](https://huggingface.co/shi-labs/versatile-diffusion/tree/main/pretrained_pth). The pretrained folder should include the following files:
+### 3.2 Pretrained Models
 
-```
-├── pretrained
-│   └── kl-f8.pth
-│   └── optimus-vae.pth
-│   └── vd-four-flow-v1-0.pth
-│   └── vd-four-flow-v1-0-fp16.pth
-```
-
-Model named with **-fp16** are models with float16 parameters, which is half size of the float32 models.
-
-## Inference
-
-We now provide a convenience WebUI ```app.py``` that supports all applications. Start the WebUI with the following command:
+Download VD checkpoints (same as upstream) and place them under `pretrained/`:
 
 ```
-python app.py
+pretrained/
+├── kl-f8.pth
+├── optimus-vae.pth
+├── vd-four-flow-v1-0.pth
+└── vd-four-flow-v1-0-fp16.pth
 ```
 
-The WebUI contains the following new features:
+------
 
-- Improved and enhanced Image-Variation
-- New Triple-Context Image Blender (support two images with optional masks + text)
-- New Multi-Context Image Blender (support up to four images with optional masks + text)
+## 4. Quick Start (CLI)
 
-The following old features have been temporarily disabled:
-
-- I2T2I is offline. We are seeking a better way of image editing.
-
-## Jittor Minimal T2I (Mixed Backend)
-
-This repo also includes a minimal Text-to-Image script that uses **Jittor for UNet + DDIM sampling** and keeps **CLIP/VAE in PyTorch** (via transformers / AutoKL). This is intentional to avoid re-implementing large library stacks.
-
-Recommended (configurable CLI):
+### 4.1 Text-to-Image (T2I) — Required
 
 ```bash
-conda run -n versatile-diffusion python jt_t2i.py --prompt "a photo of a corgi wearing sunglasses" --size 512 --steps 20 --out jt_t2i.png
+python jt_t2i.py \
+  --prompt "a photo of a corgi wearing sunglasses" \
+  --size 512 --steps 20 --seed 123 \
+  --out outputs/jt_t2i.png
 ```
 
-VD v1.0-aligned defaults (matches `app.py` defaults like `steps=50`, `CFG=7.5`, `n_samples=2`, and reads model schedule from `vd_four_flow_v1-0`):
+Common knobs:
+
+- `--steps`, `--guidance`, `--eta`, `--seed`, `--n-samples`, `--size`
+- `--use-cuda` to enable Jittor CUDA
+- `--torch-device {cpu,cuda}` for torch-side modules
+
+### 4.2 Image Variation (I2I) — Required
 
 ```bash
-conda run -n versatile-diffusion python jt_t2i_vd1.py --prompt "a watercolor painting" --size 512 --steps 50 --n-samples 2 --out jt_t2i_vd1.png
+python jt_i2i.py \
+  --image assets/demo/reg_example/benz.jpg \
+  --size 512 --steps 20 --seed 20 --n-samples 2 \
+  --fid-lvl 0.0 --fcs-lvl 0.5 --clr-adj Simple \
+  --out outputs/jt_i2i.png
 ```
 
-Minimal example (env-var driven):
+Interpretation of main controls:
+
+- `--fid-lvl` ∈ [0,1]: fidelity vs variation (1 → closer to input)
+- `--fcs-lvl` ∈ [0,1]: semantic (0) vs style (1) emphasis
+- `--clr-adj`: `None` / `Simple` color adjustment
+
+### 4.3 Image-to-Text (I2T) — Required
 
 ```bash
-conda run -n versatile-diffusion python jt_t2i_min.py
+python jt_i2t.py \
+  --image assets/demo/reg_example/house_by_lake.jpg \
+  --n-samples 4 --temperature 1.0 \
+  --out outputs/jt_i2t.txt
 ```
 
-Useful env vars:
+------
 
-- `JT_SIZE` (default `512`): image size (square)
-- `JT_STEPS` (default `20`): DDIM steps
-- `JT_GUIDANCE` (default `7.5`): CFG scale
-- `JT_SEED` (default `123`)
-- `JT_PROMPT` (prompt string)
-- `JT_OUT` (default `jt_t2i_min.png`)
-- `JT_VD_CKPT` (override VD checkpoint path)
-- `JT_VAE_PTH` (override VAE checkpoint path, default `pretrained/kl-f8.pth`)
+## 5. Extra Pipelines (Optional)
 
-Performance / stability:
-
-- By default, the script disables Jittor lazy execution to avoid "fast progress then stall" behavior. Set `JT_LAZY=1` to re-enable.
-- On **CPU**, UNet runs in **float32** by default (Jittor CPU matmul typically supports float32 only). On **CUDA** (`JT_USE_CUDA=1`), the script can use fp16 VD checkpoints by default.
-
-## Jittor Image-Variation (Mixed Backend)
-
-Image-Variation (img2img-style) is also available as a CLI:
+### 5.1 Text Variation (T2T)
 
 ```bash
-conda run -n versatile-diffusion python jt_i2i.py --image assets/demo/reg_example/benz.jpg --size 512 --steps 20 --strength 0.5 --out jt_i2i.png
+python jt_t2t.py \
+  --text "heavy arms gundam penguin mech" \
+  --steps 50 --n-samples 4 --temperature 1.0 \
+  --out outputs/jt_t2t.txt
 ```
 
-- `--strength` controls how much noise is added (higher = more variation).
-
-## Jittor Dual-Context (Text + Image) (Mixed Backend)
-
-Dual-Context generation (one prompt + one reference image):
+### 5.2 Dual Context Generation (DCG): prompt + 1 image
 
 ```bash
-conda run -n versatile-diffusion python jt_dcg.py --prompt "a watercolor painting" --image assets/demo/reg_example/benz.jpg --size 512 --steps 20 --out jt_dcg.png
+python jt_dcg.py \
+  --prompt "a watercolor painting" \
+  --image assets/demo/reg_example/benz.jpg \
+  --height 512 --width 512 --steps 20 \
+  --textstrength 0.5 \
+  --out outputs/jt_dcg.png
 ```
 
-Implementation note (MVP): the script concatenates CLIP text tokens and CLIP image tokens along the sequence dimension and feeds them as a single cross-attention context.
-
-## Jittor Triple-Context (Text + 2 Images) (Mixed Backend)
-
-Triple-Context generation (one prompt + up to two reference images):
+### 5.3 Triple Context Generation (TCG): prompt + 2 images
 
 ```bash
-conda run -n versatile-diffusion python jt_tcg.py --prompt "a watercolor painting" --image1 assets/demo/mcg_example/e0i0.jpg --image2 assets/demo/mcg_example/e0i1.jpg --size 512 --steps 20 --out jt_tcg.png
+python jt_tcg.py \
+  --prompt "a watercolor painting" \
+  --image0 assets/demo/mcg_example/e0i0.jpg --weight0 1.0 --fcs0 5 \
+  --image1 assets/demo/mcg_example/e0i1.jpg --weight1 1.0 --fcs1 5 \
+  --height 512 --width 512 --steps 20 \
+  --textstrength 0.5 \
+  --out outputs/jt_tcg.png
 ```
 
-Implementation note (MVP): the script concatenates all available CLIP token sequences (text + image1 + image2) along the sequence dimension and feeds them as a single cross-attention context.
-
-## Jittor Multi-Context (Multiple Text/Image Inputs) (Mixed Backend)
-
-Multi-Context generation supports multiple `--text` and `--image` arguments (MVP: total contexts limited to a small number):
+### 5.4 Multi Context Generation (MCG): prompt + up to 4 images
 
 ```bash
-conda run -n versatile-diffusion python jt_mcg.py --text "a watercolor painting" --image assets/demo/mcg_example/e0i0.jpg --image assets/demo/mcg_example/e0i1.jpg --size 512 --steps 20 --out jt_mcg.png
+python jt_mcg.py \
+  --prompt "a watercolor painting" \
+  --image0 assets/demo/mcg_example/e0i0.jpg --weight0 1.0 --fcs0 5 \
+  --image1 assets/demo/mcg_example/e0i1.jpg --weight1 1.0 --fcs1 5 \
+  --image2 assets/demo/mcg_example/e0i2.jpg --weight2 1.0 --fcs2 5 \
+  --image3 assets/demo/mcg_example/e0i3.jpg --weight3 1.0 --fcs3 5 \
+  --height 512 --width 512 --steps 20 \
+  --textstrength 0.5 \
+  --out outputs/jt_mcg.png
 ```
 
-Implementation note (MVP): same as above, tokens are concatenated along the sequence dimension and used as one cross-attention context.
+------
 
-## Gallery
+## 6. WebUI (Optional)
 
-Text-to-Image
+A lightweight UI that calls the pipelines via subprocess:
 
+```bash
+python jt_app.py
+```
+
+- Default port: `7861`
+- Override: `JT_APP_PORT=7862 python jt_app.py`
+- Enable CUDA: `JT_USE_CUDA=1 python jt_app.py`
+
+------
+
+## 7. Reproduction Notes (What We Verified)
+
+We focus on **inference reproducibility** rather than re-training.
+
+### 7.1 Torch → Jittor Weight Alignment
+
+Main pitfalls we handled:
+
+- parameter naming / tensor layout differences (transpose/reshape)
+- dtype alignment (fp16 vs fp32)
+- numerical stability details (epsilon choices; softmax precision)
+
+### 7.2 Attention / Norm / Mask Semantics
+
+We validated:
+
+- LayerNorm / GroupNorm behavior differences
+- broadcasting dimensions in attention blocks
+- mask semantics consistency
+
+### 7.3 DDIM + CFG Consistency
+
+We aligned:
+
+- DDIM coefficient computation (α_t, σ_t, etc.)
+- randomness sources (seed/noise sampling)
+- CFG guidance scale behavior
+
+------
+
+## 8. Results
+
+### 8.1 Qualitative (Torch vs Jittor)
+
+We provide side-by-side comparisons (used in our poster/report).  
+**Convention:** Left = Torch, Right = Jittor (unless otherwise noted).
+
+#### Text-to-Image (T2I) — required
 <p align="center">
-  <img src="assets/figures/gallary_t2i.png" width="80%">
+  <img src="plot_compare/figures/t2i/case_00_out0.png" width="47%">
+  <img src="plot_compare/figures/t2i/case_01_out0.png" width="47%">
 </p>
 
-Image-Variation
-
+#### Image Variation (I2I) — required
 <p align="center">
-  <img src="assets/figures/gallary_i2i_1.png" width="80%">
+  <img src="plot_compare/figures/i2i/case_00_out0.png" width="47%">
+  <img src="plot_compare/figures/i2i/case_04_out0.png" width="47%">
 </p>
 
-Image-Variation with Semantic Focus
-
+#### Image-to-Text (I2T) — required
 <p align="center">
-  <img src="assets/figures/gallary_i2i_2.png" width="80%">
+  <img src="plot_compare/figures/i2t/case_00.png" width="85%">
 </p>
 
-Dual-guided
+### 8.2 Extra Pipelines
 
+#### Text-to-Text (I2T)
 <p align="center">
-  <img src="assets/figures/gallary_dual_guided.png" width="80%">
+  <img src="plot_compare/figures/t2t/case_00.png" width="85%">
 </p>
 
-## Citation
+#### Dual-Context Generation (DCG): text + image
+<p align="center">
+  <img src="plot_compare/figures/dcg/case_00_out1.png" width="85%">
+</p>
 
-```
-@article{xu2022versatile,
-	title        = {Versatile Diffusion: Text, Images and Variations All in One Diffusion Model},
-	author       = {Xingqian Xu, Zhangyang Wang, Eric Zhang, Kai Wang, Humphrey Shi},
-	year         = 2022,
-	url          = {https://arxiv.org/abs/2211.08332},
-	eprint       = {2211.08332},
-	archiveprefix = {arXiv},
-	primaryclass = {cs.CV}
-}
-```
+#### Triple-Context Generation (TCG): text + 2 images
+<p align="center">
+  <img src="plot_compare/figures/tcg/case_01_out1.png" width="85%">
+</p>
 
-## Acknowledgement
+#### Multi-Context Generation (MCG): text + up to 4 images
+<p align="center">
+  <img src="plot_compare/figures/mcg/case_00_out1.png" width="85%">
+</p>
 
-Part of the codes reorganizes/reimplements code from the following repositories: [LDM official Github](https://github.com/CompVis/latent-diffusion), which also oriented from [DDPM official Github](https://github.com/lucidrains/denoising-diffusion-pytorch).
+## 9. Acknowledgements
+
+This repo is based on the official Versatile Diffusion implementation by SHI-Labs.
+We also acknowledge upstream components and related repos (e.g., LDM/DDPM implementations) as credited in the original repository.
+
+------
+
+## 10. Disclaimer
+
+This is a **course project reproduction** for educational purposes.
+It is **not** an official SHI-Labs release. For the original project, please refer to the upstream repository and official Hugging Face demo.

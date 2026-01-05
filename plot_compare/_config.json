@@ -1,0 +1,16 @@
+{
+  "out_root": "/home/djh592/dev/Jittor-VD-Reproduction/plot_compare",
+  "modes": null,
+  "run_torch": false,
+  "torch_fp16": true,
+  "run_jittor": true,
+  "conda_env": "versatile-diffusion",
+  "use_cuda": true,
+  "jt_torch_device": "cpu",
+  "steps": 50,
+  "eta": 0.0,
+  "guidance": 7.5,
+  "n_samples_image": 2,
+  "n_samples_text": 4,
+  "jt_force_fp32": false
+}

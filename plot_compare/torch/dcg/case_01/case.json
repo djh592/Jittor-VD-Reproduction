@@ -1,0 +1,12 @@
+{
+  "mode": "Dual-Context",
+  "task": "dcg",
+  "fn": "inference_dcg",
+  "raw_args": [
+    "assets/demo/reg_example/ghibli.jpg",
+    1,
+    "Red maple on a hill in golden Autumn.",
+    0.5,
+    21
+  ]
+}

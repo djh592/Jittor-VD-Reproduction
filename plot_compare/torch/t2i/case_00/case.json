@@ -1,0 +1,9 @@
+{
+  "mode": "Text-to-Image",
+  "task": "t2i",
+  "fn": "inference_t2i",
+  "raw_args": [
+    "a dream of a village in china, by Caspar David Friedrich, matte painting trending on artstation HQ",
+    23
+  ]
+}

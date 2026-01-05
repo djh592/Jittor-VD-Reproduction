@@ -1048,7 +1048,7 @@ css = """
     }
 """
 
-if True:
+if __name__ == "__main__":
     with gr.Blocks(css=css) as demo:
         gr.HTML(
             """
@@ -1072,20 +1072,23 @@ if True:
             </div>
             """)
 
-        with gr.Tab('Text-to-Image'):
-            t2i_interface(with_example=True)
-        with gr.Tab('Image-Variation'):
-            i2i_interface(with_example=True)
-        with gr.Tab('Image-to-Text'):
-            i2t_interface(with_example=True)
-        with gr.Tab('Text-Variation'):
-            t2t_interface(with_example=True)
-        with gr.Tab('Dual-Context Image-Generation'):
-            dcg_interface(with_example=True)
-        with gr.Tab('Triple-Context Image-Blender'):
-            tcg_interface(with_example=True)
-        with gr.Tab('Multi-Context Image-Blender'):
-            mcg_interface(with_example=True)
+        # NOTE: Use an explicit Tabs() container to avoid frontend issues where
+        # top-level TabItems render without a parent Tabs context.
+        with gr.Tabs():
+            with gr.TabItem('Text-to-Image'):
+                t2i_interface(with_example=True)
+            with gr.TabItem('Image-Variation'):
+                i2i_interface(with_example=True)
+            with gr.TabItem('Image-to-Text'):
+                i2t_interface(with_example=True)
+            with gr.TabItem('Text-Variation'):
+                t2t_interface(with_example=True)
+            with gr.TabItem('Dual-Context Image-Generation'):
+                dcg_interface(with_example=True)
+            with gr.TabItem('Triple-Context Image-Blender'):
+                tcg_interface(with_example=True)
+            with gr.TabItem('Multi-Context Image-Blender'):
+                mcg_interface(with_example=True)
 
         gr.HTML(
             """
@@ -1110,5 +1113,5 @@ if True:
             </div>
             """.format(' '+vd_inference.which))
 
-    demo.launch(share=True)
-    # demo.launch(debug=True)
+        demo.launch(share=True)
+        # demo.launch(debug=True)

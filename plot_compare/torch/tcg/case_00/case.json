@@ -1,0 +1,20 @@
+{
+  "mode": "Triple-Context",
+  "task": "tcg",
+  "fn": "inference_tcg",
+  "raw_args": [
+    "assets/demo/reg_example/night_light.jpg",
+    null,
+    1,
+    0.5,
+    false,
+    "assets/demo/reg_example/paris.jpg",
+    null,
+    0.94,
+    0.5,
+    false,
+    "snow on the street",
+    0.4,
+    28
+  ]
+}

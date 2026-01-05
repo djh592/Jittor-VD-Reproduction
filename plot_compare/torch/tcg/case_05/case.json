@@ -1,0 +1,20 @@
+{
+  "mode": "Triple-Context",
+  "task": "tcg",
+  "fn": "inference_tcg",
+  "raw_args": [
+    "assets/demo/reg_example/train.jpg",
+    null,
+    0.8,
+    0.5,
+    false,
+    "assets/demo/reg_example/matisse.jpg",
+    null,
+    1,
+    1,
+    false,
+    "",
+    0,
+    20
+  ]
+}

@@ -238,6 +238,13 @@ def _run(cmd: Sequence[str], env: dict) -> None:
     ]
     if "--use-cuda" in cmd and any(m.lower() in err.lower() for m in oom_markers):
         cmd2 = [c for c in cmd if c != "--use-cuda"]
+
+        # Also force torch-device=cpu for the retry. Otherwise torch may still attempt
+        # to initialize CUDA (e.g. in CLIP/Transformers) and fail with OOM.
+        if "--torch-device" in cmd2:
+            i = cmd2.index("--torch-device")
+            if i + 1 < len(cmd2):
+                cmd2[i + 1] = "cpu"
         print("\n[warn] CUDA OOM detected; retrying on CPU...")
         print("$", " ".join([str(c) for c in cmd2]))
         proc2 = subprocess.run(list(cmd2), env=env, text=True, capture_output=True)
